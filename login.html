@@ -1,0 +1,145 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Login - Super Save</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+</head>
+<body>
+    <div class="mobile-frame d-flex flex-column justify-content-center px-4">
+        
+        <div class="text-center mb-4">
+            <img src="{{ url_for('static', filename='logo.png') }}" width="90" class="mb-3">
+            <h3 class="fw-bold text-dark">Welcome Back!</h3>
+            <p class="text-muted small">Login to continue to Super Save</p>
+        </div>
+
+        <div id="alertBox" class="alert alert-danger d-none small text-center rounded-3"></div>
+
+        <form id="loginForm">
+            <div class="mb-3">
+                <input type="email" id="email" class="form-control" placeholder="Email Address" required>
+            </div>
+            <div class="mb-3">
+                <input type="password" id="password" class="form-control" placeholder="Password" required>
+            </div>
+            <button type="submit" class="btn btn-success w-100 py-3 mb-3 shadow fw-bold">Login</button>
+        </form>
+
+        <div class="text-center mb-3">
+            <span class="text-muted small">OR Continue with</span>
+        </div>
+
+        <button onclick="googleSignIn()" class="btn btn-white w-100 py-2 mb-4 border shadow-sm d-flex align-items-center justify-content-center gap-2" style="background: white; color: #333;">
+            <img src="https://fonts.gstatic.com/s/i/productlogos/googleg/v6/24px.svg" width="20">
+            <span class="fw-bold">Google</span>
+        </button>
+
+        <div class="text-center">
+            <p class="small text-muted">No account? <a href="/signup" class="fw-bold text-success text-decoration-none">Sign Up</a></p>
+        </div>
+    </div>
+
+    <script type="module">
+        // 1. استيراد المكتبات من CDN
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-app.js";
+        import { getAuth, signInWithPopup, GoogleAuthProvider, signInWithEmailAndPassword } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-auth.js";
+
+        // 2. إعدادات مشروعك (كما أرسلتها)
+        const firebaseConfig = {
+            apiKey: "AIzaSyC1B_LvsNtw_ilsJS3B3VewKogYP5Jab0Y",
+            authDomain: "super-save-ef64c.firebaseapp.com",
+            projectId: "super-save-ef64c",
+            storageBucket: "super-save-ef64c.firebasestorage.app",
+            messagingSenderId: "576860173976",
+            appId: "1:576860173976:web:fb0ad92442b39eb19cc2ed",
+            measurementId: "G-KQEVW8LRSN"
+        };
+
+        // 3. تهيئة فايربيز
+        const app = initializeApp(firebaseConfig);
+        const auth = getAuth(app);
+        const provider = new GoogleAuthProvider();
+
+        // --- دالة الدخول بجوجل ---
+        window.googleSignIn = function() {
+            signInWithPopup(auth, provider)
+                .then((result) => {
+                    const user = result.user;
+                    user.getIdToken().then((token) => {
+                        sendTokenToBackend(token);
+                    });
+                }).catch((error) => {
+                    console.error("Google Auth Error:", error);
+                    showAlert(error.message);
+                });
+        }
+
+        // --- دالة الدخول بالإيميل والباسورد ---
+        document.getElementById('loginForm').addEventListener('submit', (e) => {
+            e.preventDefault();
+            const email = document.getElementById('email').value;
+            const pass = document.getElementById('password').value;
+
+            // تغيير نص الزرار لـ Loading...
+            const btn = e.target.querySelector('button');
+            const originalText = btn.innerText;
+            btn.innerText = "Loading...";
+            btn.disabled = true;
+
+            signInWithEmailAndPassword(auth, email, pass)
+                .then((userCredential) => {
+                    const user = userCredential.user;
+                    user.getIdToken().then((token) => {
+                        sendTokenToBackend(token);
+                    });
+                })
+                .catch((error) => {
+                    console.error("Login Error:", error);
+                    let msg = "Login failed!";
+                    if(error.code === 'auth/invalid-credential') msg = "Incorrect Email or Password.";
+                    else if(error.code === 'auth/invalid-email') msg = "Invalid Email format.";
+                    else if(error.code === 'auth/user-not-found') msg = "No account found with this email.";
+                    else if(error.code === 'auth/wrong-password') msg = "Wrong Password.";
+                    else msg = error.message; // لو خطأ غير متوقع اطبعه
+                    
+                    showAlert(msg);
+                    btn.innerText = originalText;
+                    btn.disabled = false;
+                });
+        });
+
+        // --- إرسال التوكن لـ Python Backend ---
+        function sendTokenToBackend(token) {
+            fetch('/google_login', {
+                method: 'POST',
+                headers: {'Content-Type': 'application/json'},
+                body: JSON.stringify({ token: token })
+            })
+            .then(response => response.json())
+            .then(data => {
+                if (data.status === 'success') {
+                    window.location.href = data.redirect;
+                } else {
+                    showAlert(data.message);
+                }
+            })
+            .catch(err => {
+                console.error("Backend Error:", err);
+                showAlert("Server Connection Error");
+            });
+        }
+
+        // دالة عرض التنبيهات
+        function showAlert(msg) {
+            const box = document.getElementById('alertBox');
+            box.innerText = msg;
+            box.classList.remove('d-none');
+            // إخفاء التنبيه بعد 3 ثواني
+            setTimeout(() => box.classList.add('d-none'), 5000);
+        }
+    </script>
+</body>
+</html>

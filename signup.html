@@ -1,0 +1,122 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Sign Up</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/intl-tel-input/17.0.8/css/intlTelInput.css"/>
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+    <link rel="stylesheet" href="https://unpkg.com/leaflet-control-geocoder/dist/Control.Geocoder.css" />
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/intl-tel-input/17.0.8/js/intlTelInput.min.js"></script>
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+    <script src="https://unpkg.com/leaflet-control-geocoder/dist/Control.Geocoder.js"></script>
+
+    <style>
+        .map-wrapper {
+            border-radius: 15px;
+            overflow: hidden;
+            border: 2px solid #eee;
+            height: 200px;
+            position: relative;
+        }
+        .iti { width: 100%; }
+    </style>
+</head>
+<body>
+    <div class="mobile-frame">
+        <div class="header-modern d-flex align-items-center mb-2">
+            <a href="/login" class="text-dark me-3"><i class="fas fa-arrow-left fa-lg"></i></a>
+            <h4 class="fw-bold mb-0">New Account</h4>
+        </div>
+
+        <div class="px-4 pb-4">
+            <p class="text-muted small mb-4">Complete your profile to join Super Save.</p>
+
+            <form method="POST" enctype="multipart/form-data"> 
+                <div class="row g-2 mb-3">
+                    <div class="col">
+                        <input type="text" name="first_name" class="form-control" placeholder="First Name" required>
+                    </div>
+                    <div class="col">
+                        <input type="text" name="last_name" class="form-control" placeholder="Last Name" required>
+                    </div>
+                </div>
+
+                <div class="mb-3">
+                    <input type="email" name="email" class="form-control" placeholder="Email Address" required>
+                </div>
+
+                <div class="mb-3">
+                    <input type="password" name="password" class="form-control" placeholder="Password" required>
+                </div>
+
+                <div class="mb-3">
+                    <input type="tel" id="phone" name="phone" class="form-control" required>
+                    <input type="hidden" name="country_code" id="country_code">
+                </div>
+
+                <div class="glass-card p-2 mb-3">
+                    <label class="small fw-bold text-muted mb-2 ms-1">Select Location 📍</label>
+                    <div class="map-wrapper">
+                        <div id="map" style="height: 100%; width: 100%;"></div>
+                    </div>
+                    <button type="button" class="btn btn-sm btn-light w-100 mt-2 text-primary" onclick="getGPS()">
+                        <i class="fas fa-crosshairs"></i> Use Current GPS
+                    </button>
+                    <input type="hidden" name="lat" id="lat" required>
+                    <input type="hidden" name="lng" id="lng" required>
+                </div>
+
+                <div class="mb-4">
+                    <label class="small text-muted ms-2">Profile Picture</label>
+                    <input type="file" name="profile_pic" class="form-control" accept="image/*">
+                </div>
+
+                <button type="submit" class="btn btn-success w-100 py-3 rounded-pill shadow">Sign Up Now</button>
+            </form>
+        </div>
+    </div>
+
+    <script>
+        // --- Map Logic ---
+        var map = L.map('map').setView([30.0444, 31.2357], 10); 
+        L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', { attribution: '© OpenStreetMap' }).addTo(map);
+
+        var marker;
+        function updateMarker(lat, lng) {
+            if (marker) map.removeLayer(marker);
+            marker = L.marker([lat, lng]).addTo(map);
+            map.setView([lat, lng], 15);
+            document.getElementById('lat').value = lat;
+            document.getElementById('lng').value = lng;
+        }
+
+        map.on('click', function(e) { updateMarker(e.latlng.lat, e.latlng.lng); });
+
+        L.Control.geocoder({ defaultMarkGeocode: false })
+        .on('markgeocode', function(e) { updateMarker(e.geocode.center.lat, e.geocode.center.lng); })
+        .addTo(map);
+
+        function getGPS() {
+            if (navigator.geolocation) {
+                navigator.geolocation.getCurrentPosition(function(pos) {
+                    updateMarker(pos.coords.latitude, pos.coords.longitude);
+                }, function() { alert("GPS Error"); });
+            }
+        }
+
+        // --- Phone Logic ---
+        var input = document.querySelector("#phone");
+        var iti = window.intlTelInput(input, {
+            utilsScript: "https://cdnjs.cloudflare.com/ajax/libs/intl-tel-input/17.0.8/js/utils.js",
+            preferredCountries: ["eg", "sa", "ae"], separateDialCode: true
+        });
+        input.addEventListener("countrychange", function() {
+            document.getElementById('country_code').value = iti.getSelectedCountryData().iso2;
+        });
+    </script>
+</body>
+</html>

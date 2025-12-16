@@ -1,0 +1,98 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Chat</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
+    <style>
+        .chat-container { display: flex; flex-direction: column; height: 100%; background: #e5ddd5; }
+        .chat-body { flex: 1; overflow-y: auto; padding: 15px; display: flex; flex-direction: column; gap: 10px; }
+        
+        .msg { max-width: 75%; padding: 10px 15px; border-radius: 15px; font-size: 0.95rem; position: relative; box-shadow: 0 1px 3px rgba(0,0,0,0.1); }
+        .msg-sent { background: #dcf8c6; align-self: flex-end; border-top-right-radius: 0; color: #333; }
+        .msg-received { background: white; align-self: flex-start; border-top-left-radius: 0; color: #333; }
+        
+        .chat-input-area { background: #f0f0f0; padding: 10px; display: flex; align-items: center; border-top: 1px solid #ddd; }
+        .chat-input { border-radius: 25px; padding: 12px 20px; border: none; flex: 1; outline: none; }
+        .send-btn { width: 45px; height: 45px; border-radius: 50%; background: var(--primary); color: white; border: none; margin-left: 10px; display: flex; justify-content: center; align-items: center; transition: 0.2s; }
+        .send-btn:active { transform: scale(0.9); }
+    </style>
+</head>
+<body>
+    <div class="mobile-frame p-0">
+        <div class="chat-container">
+            <div class="header-modern d-flex align-items-center bg-white px-3 py-2" style="border-bottom: 1px solid #eee;">
+                <a href="/dashboard" class="text-dark me-3"><i class="fas fa-arrow-left"></i></a>
+                <img src="/static/logo.png" class="rounded-circle border" width="40" height="40">
+                <div class="ms-3">
+                    <h6 class="mb-0 fw-bold">{{ partner_name }}</h6>
+                    <small class="text-success" style="font-size: 0.7rem;">● Online</small>
+                </div>
+            </div>
+
+            <div class="chat-body" id="chatBox">
+                <div class="text-center mt-5 text-muted opacity-50">
+                    <i class="fas fa-comments fa-2x mb-2"></i>
+                    <p class="small">Start chatting now...</p>
+                </div>
+            </div>
+
+            <div class="chat-input-area">
+                <input type="text" id="msgInput" class="chat-input shadow-sm" placeholder="Type a message..." autocomplete="off">
+                <button onclick="sendMsg()" class="send-btn shadow-sm"><i class="fas fa-paper-plane"></i></button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        let partnerId = "{{ partner_id }}";
+
+        function loadMsgs() {
+            $.get("/api/get_msgs/" + partnerId, function(data) {
+                if(data.length > 0) {
+                    $("#chatBox").empty(); // مسح القديم
+                    data.forEach(m => {
+                        let cls = (m.type === 'sent') ? "msg-sent" : "msg-received";
+                        let html = `<div class="msg ${cls}">
+                                        ${m.text}
+                                        <div class="text-end opacity-50" style="font-size:0.65rem; margin-top:4px;">${m.time}</div>
+                                    </div>`;
+                        $("#chatBox").append(html);
+                    });
+                    // سكرول لآخر رسالة
+                    let d = document.getElementById("chatBox");
+                    d.scrollTop = d.scrollHeight;
+                }
+            });
+        }
+
+        function sendMsg() {
+            let txt = $("#msgInput").val().trim();
+            if(!txt) return;
+
+            $.ajax({
+                url: '/api/send_msg',
+                type: 'POST',
+                contentType: 'application/json',
+                data: JSON.stringify({ message: txt, receiver_id: partnerId }),
+                success: function() {
+                    $("#msgInput").val("");
+                    loadMsgs();
+                }
+            });
+        }
+
+        // Send on Enter
+        $("#msgInput").on('keypress', function (e) {
+            if (e.key === 'Enter') sendMsg();
+        });
+
+        // Refresh every 2 seconds
+        setInterval(loadMsgs, 2000);
+        loadMsgs();
+    </script>
+</body>
+</html>

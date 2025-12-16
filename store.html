@@ -1,0 +1,46 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Store</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+</head>
+<body>
+    <div class="mobile-frame">
+        <div class="header-modern d-flex justify-content-between align-items-center mb-3">
+            <a href="/dashboard" class="text-dark"><i class="fas fa-arrow-left"></i></a>
+            <h5 class="mb-0 fw-bold">Rewards Store</h5>
+            <span class="badge bg-warning text-dark rounded-pill px-3">{{ user_points }} Pts</span>
+        </div>
+
+        <div class="px-3">
+            {% with messages = get_flashed_messages() %}
+                {% if messages %}
+                    <div class="alert alert-success rounded-4 small text-center">{{ messages[0] }}</div>
+                {% endif %}
+            {% endwith %}
+
+            <div class="row g-3">
+                {% for p in products %}
+                <div class="col-6">
+                    <div class="glass-card p-0 overflow-hidden h-100 d-flex flex-column">
+                        <div style="height: 140px; background: #eee; position: relative;">
+                            <img src="/static/{{ p['image'] }}" style="width:100%; height:100%; object-fit:cover;" onerror="this.src='https://via.placeholder.com/150'">
+                            <span class="position-absolute top-0 end-0 bg-white m-2 px-2 py-1 rounded-3 small fw-bold shadow-sm">{{ p['price'] }} Pts</span>
+                        </div>
+                        <div class="p-3 text-center d-flex flex-column flex-grow-1">
+                            <h6 class="fw-bold small mb-2">{{ p['name'] }}</h6>
+                            <div class="mt-auto">
+                                <a href="/buy/{{ p['id'] }}" class="btn btn-sm btn-outline-success w-100 rounded-pill">Redeem</a>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                {% endfor %}
+            </div>
+        </div>
+    </div>
+</body>
+</html>
